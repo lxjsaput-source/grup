@@ -26,26 +26,29 @@ async function bikinStiker(msg, buffer, isVideo, mauPost) {
   const roomId = msg.roomId
   const file = isVideo ? 'tmp_video.mp4' : 'tmp_foto.jpg'
   fs.writeFileSync(file, buffer)
-  console.log('FILE KEBUAT:', file, buffer.length)
   try {
     if (isVideo) await client.send(roomId).sticker(file, { animated: true, sound: true })
     else await client.send(roomId).sticker(file)
-    console.log('STIKER BERHASIL DIKIRIM')
     if (mauPost) {
-     let tujuan = db.saluran[roomId]
-     tujuan = tujuan.split('/').pop().split('?')[0] 
-     if (!tujuan) { await msg.reply('Lu belum set saluran!'); } 
+      let tujuan = db.saluran[roomId]
+      if (!tujuan) {
+        await msg.reply('Lu belum set saluran!')
+      } else {
         try {
+          tujuan = tujuan.split('/').pop().split('?')[0]
           if (isVideo) await client.send(tujuan).sticker(file, { animated: true, sound: true })
           else await client.send(tujuan).sticker(file)
-          await msg.reply('UDAH KE-POST KE SALURAN LU SAYANG! 🔥')
-        } catch (e) { await msg.reply('GAGAL POST! Pastiin bot udah jadi ADMIN! Error: ' + e.message) }
+          await msg.reply('UDAH KE-POST KE SALURAN LU SAYANG!')
+        } catch (e) {
+          await msg.reply('GAGAL POST! ' + e.message)
+        }
       }
     }
   } catch (e) {
-    console.log('GAGAL BIKIN STIKER:', e.message)
-    await msg.reply('GAGAL SAYANG! Error asli: ' + e.message)
-  } finally { if (fs.existsSync(file)) fs.unlinkSync(file) }
+    await msg.reply('GAGAL SAYANG! ' + e.message)
+  } finally {
+    if (fs.existsSync(file)) fs.unlinkSync(file)
+  }
 }
 
 async function ambilMedia(msg) {
