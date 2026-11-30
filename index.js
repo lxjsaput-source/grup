@@ -70,23 +70,23 @@ client.on('text', async (msg) => {
     db.sudahJoin[roomId] = true; saveDB()
     await msg.reply('MAKASIH UDAH JOIN SAYANG! 😍 Sekarang bisa pake bot! Kirim foto + caption: stiker')
     return
-
-  if (text.startsWith('set saluran')) {
+if (text.startsWith('set saluran')) {
+  await msg.reply('DITERIMA SAYANG! Lagi gua cari JID nya, tunggu ya...')
   let input = raw.split(' ').pop().trim()
   let kode = input.split('/').pop().trim()
   try {
-    let meta
-    try { meta = await client.newsletter.metadata('invite', kode) } catch(e) { meta = await client.newsletter.metadata('invite:' + kode) }
+    const cari = client.newsletter.metadata('invite:' + kode)
+    const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('TIMEOUT - metadata kelamaan')), 8000))
+    const meta = await Promise.race([cari, timeout])
     db.saluran[roomId] = meta.id
     saveDB()
     await msg.reply('SALURAN KE-SAVE! ✅\nJID nya: ' + meta.id)
   } catch (e) {
-    db.saluran[roomId] = input
-    saveDB()
-    await msg.reply('GAGAL CARI JID, TAPI TETAP KE-SAVE MENTAH! Error: ' + e.message)
+    await msg.reply('GAGAL CARI JID OTOMATIS! Error: ' + e.message + '\n\nCoba cara manual:\nKetik: set saluran 1203...@newsletter\nPake JID yang ada di info saluran lu!')
   }
   return
 }
+  
 
 if (text.startsWith('id saluran')) {
   let kode = raw.split(' ').pop().trim().split('/').pop().trim()
