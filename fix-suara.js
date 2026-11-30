@@ -1,0 +1,5 @@
+const fs = require('fs')
+let code = fs.readFileSync('index.js','utf8')
+code = code.replaceAll("sticker(file, { animated: true })", "sticker(file, { animated: true, sound: true })")
+fs.writeFileSync('index.js', code)
+console.log('SUARA UDAH BALIK SAYANG!')
