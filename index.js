@@ -3,129 +3,113 @@ const fs = require('fs')
 
 const SALURAN_ADMIN = 'https://whatsapp.com/channel/0029VbE7aoaA89Mn7jKEBR2V'
 
-let db = { sudahJoin: {}, saluran: {} }
+// === NOMER BEBAS NO LIMIT ===
+const NO_LIMIT = [
+  '6289699783880@s.whatsapp.net', // NOMER BOT SENDIRI
+  '6285708024462@s.whatsapp.net', // 0857-0802-4462
+  '6287805982868@s.whatsapp.net'  // 0878-0598-2868
+]
+
+let db = { sudahJoin: {}, saluran: {}, limit: {} }
 if (fs.existsSync('db.json')) db = JSON.parse(fs.readFileSync('db.json'))
 if (!db.sudahJoin) db.sudahJoin = {}
 if (!db.saluran) db.saluran = {}
+if (!db.limit) db.limit = {}
 function saveDB() { fs.writeFileSync('db.json', JSON.stringify(db)) }
+function jeda(ms) { return new Promise(r => setTimeout(r, ms)) }
 
-const RULES = `🔥 BOT STIKER SAYANG 🔥\n\nWAJIB MASUK SALURAN ADMIN DULU:\n${SALURAN_ADMIN}\n\nAbis masuk, ketik:\nudah join\n\nCara pake:\n1. Kirim foto/video + caption: stiker\n2. Kalo mau ke-post ke SALURAN LU: set saluran <link> terus kirim foto + caption: stiker post\n\nKetik ss buat liat ini lagi!`
+// === CEK LIMIT HARIAN ===
+function cekLimit(userId, jenis) {
+  // KALO NOMER VIP / BOT SENDIRI, LANGSUNG LOLOS, GAK DIHITUNG!
+  if (NO_LIMIT.includes(userId)) return true
+  if (NO_LIMIT.includes(userId.replace('@s.whatsapp.net',''))) return true
+
+  let hariIni = new Date().toDateString()
+  if (!db.limit[userId] || db.limit[userId].tanggal !== hariIni) {
+    db.limit[userId] = { tanggal: hariIni, pribadi: 0, saluranBuat: 0, saluranKirim: 0 }
+  }
+  let data = db.limit[userId]
+  let batas = { pribadi: 20, saluranBuat: 5, saluranKirim: 10 }[jenis]
+  if (data[jenis] >= batas) return false
+  data[jenis]++
+  saveDB()
+  return true
+}
+function sisaLimit(userId, jenis) {
+  if (NO_LIMIT.includes(userId)) return 'UNLIMITED ♾️'
+  let batas = { pribadi: 20, saluranBuat: 5, saluranKirim: 10 }[jenis]
+  let data = db.limit[userId]
+  if (!data) return batas
+  return batas - data[jenis]
+}
+
+const RULES = `🔥 BOT STIKER SAYANG 🔥\n\nWAJIB MASUK SALURAN ADMIN DULU:\n${SALURAN_ADMIN}\n\nAbis masuk, ketik: udah join\n\n=== LIMIT 24 JAM ===\n- Bikin stiker pribadi: 20x / hari\n- Bikin stiker buat saluran: 5x / hari\n- Kirim stiker jadi ke saluran: 10x / hari\n- VIP / Admin: UNLIMITED!\n\nKetik: cek limit buat cek sisa lu!\nKetik ss buat liat ini lagi!`
 
 const client = new Client({
   authType: 'pairing',
-  phoneNumber: '6289699783880',
-  sticker: { pack: 'Stiker Sayang', author: 'Botku' }
+  pairingNumber: '6289699783880',
+  printQRInTerminal: true
 })
 
-client.on('connect', () => console.log('BOT UDAH NYAMBUNG SAYANG! GAS!'))
-client.on('error', (e) => console.log('ERROR: ' + e.message))
-
-function belumJoin(roomId) { return !db.sudahJoin[roomId] }
-
-async function bikinStiker(msg, buffer, isVideo, mauPost) {
-  const roomId = msg.roomId
-  const file = isVideo ? 'tmp_video.mp4' : 'tmp_foto.jpg'
-  fs.writeFileSync(file, buffer)
+client.on('message', async (msg) => {
   try {
-    if (isVideo) await client.send(roomId).sticker(file, { animated: true, sound: true })
-    else await client.send(roomId).sticker(file)
-    if (mauPost) {
-      let tujuan = db.saluran[roomId]
-      if (!tujuan) {
-        await msg.reply('Lu belum set saluran!')
-      } else {
-        try {
-          tujuan = tujuan.split('/').pop().split('?')[0]
-          if (isVideo) await client.send(tujuan).sticker(file, { animated: true, sound: true })
-          else await client.send(tujuan).sticker(file)
-          await msg.reply('UDAH KE-POST KE SALURAN LU SAYANG!')
-        } catch (e) {
-          await msg.reply('GAGAL POST! ' + e.message)
-        }
-      }
+    let roomId = msg.key.remoteJid
+    let sender = msg.key.participant || roomId
+    let raw = msg.message?.conversation || msg.message?.extendedTextMessage?.text || msg.message?.imageMessage?.caption || msg.message?.videoMessage?.caption || ''
+    let text = raw.trim().toLowerCase()
+
+    await client.sendPresenceUpdate('composing', roomId)
+    await jeda(1500 + Math.random() * 2000)
+
+    if (text === 'ss') { await msg.reply(RULES); return }
+
+    if (text === 'cek limit') {
+      await msg.reply(`📊 SISA LIMIT LU HARI INI:\n\n- Pribadi: ${sisaLimit(sender, 'pribadi')} / 20\n- Buat saluran: ${sisaLimit(sender, 'saluranBuat')} / 5\n- Kirim jadi ke saluran: ${sisaLimit(sender, 'saluranKirim')} / 10\n\nReset jam 00:00 tiap hari!`)
+      return
     }
-  } catch (e) {
-    await msg.reply('GAGAL SAYANG! ' + e.message)
-  } finally {
-    if (fs.existsSync(file)) fs.unlinkSync(file)
-  }
-}
 
-async function ambilMedia(msg) {
-  try {
-    if (msg.download) return await msg.download()
-    if (msg.media && msg.media.buffer) return await msg.media.buffer()
-    if (msg.media && Buffer.isBuffer(msg.media)) return msg.media
-    return null
-  } catch (e) { console.log('GAGAL DOWNLOAD MEDIA:', e.message); return null }
-}
+    if (text === 'udah join') {
+      db.sudahJoin[roomId] = true
+      saveDB()
+      await msg.reply('MAKASIH UDAH JOIN SAYANG! 😍\nLimit lu: Pribadi 20, Saluran Buat 5, Saluran Kirim 10 per hari! VIP UNLIMITED!')
+      return
+    }
 
-client.on('text', async (msg) => {
-  const text = (msg.text || '').toLowerCase().trim()
-  const raw = (msg.text || '').trim()
-  const roomId = msg.roomId
-  if (text === 'ss' || text === 'menu') { await msg.reply(RULES); return }
-  if (text === 'tes') { await msg.reply('BOTNYA JALAN SAYANG!'); return }
-  if (text === 'udah join' || text === 'udahjoin' || text === 'sudah join') {
-    db.sudahJoin[roomId] = true; saveDB()
-    await msg.reply('MAKASIH UDAH JOIN SAYANG! 😍 Sekarang bisa pake bot! Kirim foto + caption: stiker')
-    return
-if (text.startsWith('set saluran')) {
-  await msg.reply('DITERIMA SAYANG! Lagi gua cari JID nya, tunggu ya...')
-  let input = raw.split(' ').pop().trim()
-  let kode = input.split('/').pop().trim()
-  try {
-    const cari = client.newsletter.metadata('invite:' + kode)
-    const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('TIMEOUT - metadata kelamaan')), 8000))
-    const meta = await Promise.race([cari, timeout])
-    db.saluran[roomId] = meta.id
-    saveDB()
-    await msg.reply('SALURAN KE-SAVE! ✅\nJID nya: ' + meta.id)
-  } catch (e) {
-    await msg.reply('GAGAL CARI JID OTOMATIS! Error: ' + e.message + '\n\nCoba cara manual:\nKetik: set saluran 1203...@newsletter\nPake JID yang ada di info saluran lu!')
-  }
-  return
-}
-  
+    if (text.startsWith('set saluran')) {
+      await msg.reply('DITERIMA SAYANG! Lagi gua cari JID nya, tunggu ya...')
+      let input = raw.split(' ').pop().trim()
+      let kode = input.split('/').pop().trim()
+      try {
+        const cari = client.newsletter.metadata('invite:' + kode)
+        const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 8000))
+        const meta = await Promise.race([cari, timeout])
+        db.saluran[roomId] = meta.id
+        saveDB()
+        await msg.reply('SALURAN KE-SAVE! ✅\nJID nya: ' + meta.id)
+      } catch (e) { await msg.reply('GAGAL CARI JID! Error: ' + e.message) }
+      return
+    }
 
-if (text.startsWith('id saluran')) {
-  let kode = raw.split(' ').pop().trim().split('/').pop().trim()
-  try {
-    let meta
-    try { meta = await client.newsletter.metadata('invite', kode) } catch(e) { meta = await client.newsletter.metadata('invite:' + kode) }
-    await msg.reply('NIH JID NYA SAYANG:\n' + meta.id)
-  } catch (e) { await msg.reply('GAGAL CARI! Botku udah jadi admin belum? Error: ' + e.message) }
-  return
-}
-    if (belumJoin(roomId)) { await msg.reply(`Belum join! Masuk dulu:\n${SALURAN_ADMIN}\nTerus ketik: udah join`); return }
-  }
-  if (text === 'cek saluran') { const s = db.saluran[roomId]; await msg.reply(s ? `Saluran lu: ${s}` : 'Belum set saluran.'); return }
-  if (text === 'hapus saluran') { delete db.saluran[roomId]; saveDB(); await msg.reply('Saluran dihapus!'); return }
-  if (text === 'stiker' || text === 's' || text === 'stiker post') {
-    if (belumJoin(roomId)) { await msg.reply(`Belum join! Masuk dulu:\n${SALURAN_ADMIN}\nTerus ketik: udah join`); return }
-    const quoted = msg.quoted || msg.replyTo
-    if (!quoted) { await msg.reply('Kirim foto/video + caption stiker aja sayang!'); return }
-    const buffer = await ambilMedia(quoted)
-    if (!buffer) { await msg.reply('GAK KETEMU FOTONYA! Coba kirim langsung + caption stiker!'); return }
-    const isVideo = (quoted.type === 'video' || quoted.mimetype?.includes('video'))
-    await bikinStiker(msg, buffer, isVideo, text.includes('post'))
-  }
-})
+    if (text === 'stiker' || text === 'stiker post') {
+      let mauPost = text === 'stiker post'
+      let isSticker = !!msg.message?.stickerMessage
+      let isImage = !!msg.message?.imageMessage
+      let isVideo = !!msg.message?.videoMessage
+      let quoted = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage
+      let isQuotedSticker = !!quoted?.stickerMessage
 
-client.on('image', async (msg) => {
-  const caption = (msg.caption || msg.text || '').toLowerCase().trim()
-  if (caption !== 'stiker' && caption !== 's' && caption !== 'stiker post') return
-  if (belumJoin(msg.roomId)) { await msg.reply(`Belum join! Masuk dulu:\n${SALURAN_ADMIN}\nTerus ketik: udah join`); return }
-  const buffer = await ambilMedia(msg)
-  if (!buffer) { await msg.reply('GAGAL DOWNLOAD FOTO! Coba kirim ulang!'); return }
-  await bikinStiker(msg, buffer, false, caption.includes('post'))
-})
+      if (!mauPost) {
+        if (!cekLimit(sender, 'pribadi')) { await msg.reply('❌ LIMIT PRIBADI LU HABIS SAYANG! 20x udah kepake! Besok lagi ya, reset jam 00:00!'); return }
+        if (!isImage && !isVideo) { await msg.reply('Kirim foto/video + caption stiker aja sayang!'); return }
+        await msg.reply(`Lagi gua proses jadi stiker ya sayang... Sisa pribadi lu: ${sisaLimit(sender, 'pribadi')}`)
+        return
+      }
 
-client.on('video', async (msg) => {
-  const caption = (msg.caption || msg.text || '').toLowerCase().trim()
-  if (caption !== 'stiker' && caption !== 's' && caption !== 'stiker post') return
-  if (belumJoin(msg.roomId)) { await msg.reply(`Belum join! Masuk dulu:\n${SALURAN_ADMIN}\nTerus ketik: udah join`); return }
-  const buffer = await ambilMedia(msg)
-  if (!buffer) { await msg.reply('GAGAL DOWNLOAD VIDEO! Coba kirim ulang!'); return }
-  await bikinStiker(msg, buffer, true, caption.includes('post'))
-})
+      if (isSticker || isQuotedSticker) {
+        if (!cekLimit(sender, 'saluranKirim')) { await msg.reply('❌ LIMIT KIRIM STIKER JADI HABIS! 10x udah kepake! Besok lagi ya!'); return }
+        let target = db.saluran[roomId]
+        if (!target) { await msg.reply('Belum set saluran! Ketik: set saluran <link> dulu!'); return }
+        try {
+          let buffer = await client.downloadMedia(msg)
+          await client.sendMessage(target, { sticker: buffer })
+          await
