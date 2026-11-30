@@ -70,13 +70,34 @@ client.on('text', async (msg) => {
     db.sudahJoin[roomId] = true; saveDB()
     await msg.reply('MAKASIH UDAH JOIN SAYANG! 😍 Sekarang bisa pake bot! Kirim foto + caption: stiker')
     return
-  }
+
   if (text.startsWith('set saluran')) {
+  let input = raw.split(' ').pop().trim()
+  let kode = input.split('/').pop().trim()
+  try {
+    let meta
+    try { meta = await client.newsletter.metadata('invite', kode) } catch(e) { meta = await client.newsletter.metadata('invite:' + kode) }
+    db.saluran[roomId] = meta.id
+    saveDB()
+    await msg.reply('SALURAN KE-SAVE! ✅\nJID nya: ' + meta.id)
+  } catch (e) {
+    db.saluran[roomId] = input
+    saveDB()
+    await msg.reply('GAGAL CARI JID, TAPI TETAP KE-SAVE MENTAH! Error: ' + e.message)
+  }
+  return
+}
+
+if (text.startsWith('id saluran')) {
+  let kode = raw.split(' ').pop().trim().split('/').pop().trim()
+  try {
+    let meta
+    try { meta = await client.newsletter.metadata('invite', kode) } catch(e) { meta = await client.newsletter.metadata('invite:' + kode) }
+    await msg.reply('NIH JID NYA SAYANG:\n' + meta.id)
+  } catch (e) { await msg.reply('GAGAL CARI! Botku udah jadi admin belum? Error: ' + e.message) }
+  return
+}
     if (belumJoin(roomId)) { await msg.reply(`Belum join! Masuk dulu:\n${SALURAN_ADMIN}\nTerus ketik: udah join`); return }
-    const link = raw.split(' ').slice(2).join(' ').trim()
-    if (!link.includes('whatsapp.com/channel')) { await msg.reply('Contoh: set saluran https://whatsapp.com/channel/xxxx'); return }
-    db.saluran[roomId] = link; saveDB()
-    await msg.reply(`SALURAN KE-SAVE! ✅\n${link}`); return
   }
   if (text === 'cek saluran') { const s = db.saluran[roomId]; await msg.reply(s ? `Saluran lu: ${s}` : 'Belum set saluran.'); return }
   if (text === 'hapus saluran') { delete db.saluran[roomId]; saveDB(); await msg.reply('Saluran dihapus!'); return }
