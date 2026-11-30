@@ -32,9 +32,9 @@ async function bikinStiker(msg, buffer, isVideo, mauPost) {
     else await client.send(roomId).sticker(file)
     console.log('STIKER BERHASIL DIKIRIM')
     if (mauPost) {
-      const tujuan = db.saluran[roomId]
-      if (!tujuan) { await msg.reply('Lu belum set saluran! Ketik: set saluran <link>'); }
-      else {
+     let tujuan = db.saluran[roomId]
+     tujuan = tujuan.split('/').pop().split('?')[0] 
+     if (!tujuan) { await msg.reply('Lu belum set saluran!'); } 
         try {
           if (isVideo) await client.send(tujuan).sticker(file, { animated: true, sound: true })
           else await client.send(tujuan).sticker(file)
