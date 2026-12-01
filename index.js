@@ -219,7 +219,7 @@ async function balesGptC(text, history = []) {
   return `Sorry, gua lagi lemot nyari-nya. Coba tanya lagi dengan kata yang beda, contoh:\ngpt c apa itu fotosintesis?`
 }
 
-const client = new Client({ authType: 'pairing', phoneNumber: '6289699783880', sessionId: 'baru5' })
+const client = new Client({ authType: 'pairing', phoneNumber: '6289699783880',sessionId: 'lxha123'  })
 client.on('pairing-code', (code) => { console.log('=== KODE PAIRING LU: ' + code + ' ===') })
 client.on('connect', (me) => { console.log('=== BOT CONNECTED! === ' + JSON.stringify(me || '')) })
 
