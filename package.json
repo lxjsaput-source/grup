@@ -1,10 +1,7 @@
+
 {
-  "name": "bot-wa",
-  "private": true,
-  "scripts": {
-    "start": "node index.js"
-  },
-  "dependencies": {
-    "zaileys": "latest"
-  }
+  "name": "grup",
+  "main": "index.js",
+  "scripts": { "start": "node index.js" },
+  "dependencies": { "zaileys": "latest" }
 }
