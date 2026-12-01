@@ -1,0 +1,10 @@
+{
+  "name": "bot-wa",
+  "private": true,
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "zaileys": "latest"
+  }
+}
