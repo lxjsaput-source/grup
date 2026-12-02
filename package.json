@@ -1,6 +1,0 @@
-{
-  "name": "grup",
-  "main": "index.js",
-  "scripts": { "start": "node index.js" },
-  "dependencies": { "zaileys": "latest" }
-}
