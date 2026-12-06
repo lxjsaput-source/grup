@@ -30,7 +30,7 @@ function isVideoBuffer(b){if(!b||b.length<12) return false; let s=b.subarray(0,2
 function isWebpBuffer(b){if(!b||b.length<12) return false; return b[0]===0x52&&b[1]===0x49&&b[2]===0x46&&b[3]===0x46}
 function bersihinBuatMemegen(t){return t.replace(/🤣|😂/g,'wkwk').replace(/😭/g,'nangis').replace(/🫩/g,'mata').replace(/😅/g,'hehe').replace(/😊|🙂/g,'senyum').replace(/😢|😥/g,'sedih').replace(/[^\p{L}\p{N} _\-\|]/gu,'').trim()}
 async function buatStikerTeks(teks){let t=teks.slice(0,60).trim(); if(!t) throw new Error('Teks kosong'); let atas=t,bawah=''; if(t.includes('|')){let p=t.split('|'); atas=p[0].trim(); bawah=(p[1]||'').trim()} else {let s=t.indexOf(' '); if(s!==-1){atas=t.slice(0,s).trim(); bawah=t.slice(s+1).trim()}}; let a=encodeURIComponent((bersihinBuatMemegen(atas)||'HA').replace(/ /g,'_')), b=encodeURIComponent((bersihinBuatMemegen(bawah)||'PA').replace(/ /g,'_')); let r=await fetch('https://api.memegen.link/images/custom/'+a+'/'+b+'.png?background=transparent&font=impact'); if(r.ok){let buf=Buffer.from(await r.arrayBuffer()); if(buf.length>5000) return buf} throw new Error('Gagal bikin stiker teks, coba lagi')}
-const client=new Client({authType:'pairing',phoneNumber:'6289699783880',sessionId:'lxha2011'})
+const client=new Client({authType:'pairing',phoneNumber:'6289699783880',sessionId:'lxha2111'})
 client.on('pairing-code',(c)=>{console.log('=== KODE PAIRING LU: '+c+' ===')})
 client.on('connect',(me)=>{console.log('=== BOT CONNECTED! === '+JSON.stringify(me||''))})
 client.on('disconnect',(r)=>{console.log('=== BOT DISCONNECT: '+r+' ===')})
